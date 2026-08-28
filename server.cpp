@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <bits/stdc++.h>
+#include <unordered_map>
 
 
 
@@ -30,6 +31,30 @@ HttpRequest parseRequestLine(const std::string& requestLine)
     ss >> request.version;
 
     return request;
+}
+
+//parse the HTTP request headers
+std::unordered_map<std::string, std::string> parseHeaders(std::string line)
+{
+
+    //create unordered map
+    std::unordered_map<std::string, std::string> headers;
+
+    //find the position of the first ':' which is what we split the string on
+    int pos = line.find(":");
+
+    //header name is everything from the first char up to the first ':'
+    std::string headerName = line.substr(0, pos);
+
+    //header value is everything from the first ':' to the end of the line
+    std::string headerValue = line.substr(pos, (line.size()-1));
+
+    //add header name and value into the unordered map
+    headers[headerName] = headerValue;
+
+    return headers;
+
+
 }
 
 
@@ -79,6 +104,8 @@ int main()
 
 */
 
+
+/*
     std::string requestLine = "GET /index.html HTTP/1.1";
 
     HttpRequest request = parseRequestLine(requestLine);
@@ -86,6 +113,13 @@ int main()
     std::cout << "Method: " << request.method << std::endl;
     std::cout << "Path: " << request.path << std::endl;
     std::cout << "Version: " << request.version << std::endl;
+*/
+
+    //test parseHeaders function
+    std::string testHeader = "Server: Apache";
+    
+
+
 
     return 0; 
 }
