@@ -33,36 +33,36 @@ HttpRequest parseRequestLine(const std::string& requestLine)
     return request;
 }
 
-//parse the HTTP request headers
-std::unordered_map<std::string, std::string> parseHeaders(std::string line)
-{
 
-    //create unordered map
+//Parse headers
+std::unordered_map<std::string, std::string> parseHeaders(const std::string& line)
+{
     std::unordered_map<std::string, std::string> headers;
 
-    //find the position of the first ':' which is what we split the string on
-    int pos = line.find(":");
+    size_t pos = line.find(':');
 
-    //header name is everything from the first char up to the first ':'
+    // Make sure this is actually a valid header
+    if (pos == std::string::npos)
+        return headers;
+
     std::string headerName = line.substr(0, pos);
 
-    //header value is everything from the first ':' to the end of the line
-    std::string headerValue = line.substr(pos, (line.size()-1));
+    std::string headerValue = line.substr(pos + 1);
 
-    //add header name and value into the unordered map
+    // Remove leading space after colon
+    if (!headerValue.empty() && headerValue[0] == ' ')
+        headerValue.erase(0, 1);
+
     headers[headerName] = headerValue;
 
     return headers;
-
-
 }
-
 
 
 int main()
 {
 
-/*
+
     //create socket
     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
 
@@ -100,12 +100,13 @@ int main()
 
 
     //close socket once finished- unsafe to leave sockets running
-    close(serverSocket);
+    //close(serverSocket);
 
-*/
+
 
 
 /*
+    //test parseRequestLine function 
     std::string requestLine = "GET /index.html HTTP/1.1";
 
     HttpRequest request = parseRequestLine(requestLine);
@@ -115,11 +116,70 @@ int main()
     std::cout << "Version: " << request.version << std::endl;
 */
 
+/*
     //test parseHeaders function
     std::string testHeader = "Server: Apache";
+
+    std::unordered_map<std::string, std::string> test = parseHeaders(testHeader);
+
+    for (auto i : test)
+    { 
+        std::cout << i.first << ": " << i.second << std::endl;    
+    }
+
+    std::cout << "Server: " << test.at("Server") << "\n";
+*/
+
+    std::unordered_map<std::string, std::string> headers;
+
+    std::string request(buffer);
+    std::istringstream stream(request);
+
+    std::string line;
+
+    // 1. Read the first line separately
+    if (std::getline(stream, line))
+    {
+        // Remove trailing '\r'
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+
+        HttpRequest parsedRequest = parseRequestLine(line);
+
+        std::cout << "Method: " << parsedRequest.method << std::endl;
+        std::cout << "Path: " << parsedRequest.path << std::endl;
+        std::cout << "Version: " << parsedRequest.version << std::endl;
+        std::cout << std::endl;
+    }
+
+    // 2. Now every remaining line should be a header
+    while (std::getline(stream, line))
+    {
+        // Remove '\r' left over from CRLF
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+
+        // Empty line means headers are finished
+        if (line.empty())
+            break;
+
+        // Parse this header
+        auto header = parseHeaders(line);
+
+        // Add the result to the main headers map
+        for (auto& [name, value] : header)
+        {
+            headers[name] = value;
+        }
+    }
+
+    // Print headers
+    for (auto& [name, value] : headers)
+    {
+        std::cout << name << ": " << value << std::endl;
+        std::cout << std::endl;
+    }
     
-
-
 
     return 0; 
 }
